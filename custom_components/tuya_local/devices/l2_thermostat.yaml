@@ -1,0 +1,196 @@
+name: L2 Tuya Thermostat
+products:
+  - id: kqlyrvbijygd47v9
+    model: "L2常规空调"
+entities:
+  - entity: climate
+    # Same unique id as the previous explicit name "Thermostat".
+    translation_key: thermostat
+    dps:
+      # ON/OFF as hvac_mode; when on, DPS 2 (string) selects the mode.
+      - id: 1
+        type: boolean
+        name: hvac_mode
+        mapping:
+          - dps_val: false
+            value: "off"
+          - dps_val: true
+            constraint: mode
+            conditions:
+              - dps_val: "cold"
+                value: "cool"
+              - dps_val: "hot"
+                value: "heat"
+              - dps_val: "wind"
+                value: "fan_only"
+
+      # Operating mode is a string, not an enum, on the local API.
+      - id: 2
+        type: string
+        name: mode
+        mapping:
+          - dps_val: "cold"
+            value: "cool"
+          - dps_val: "hot"
+            value: "heat"
+          - dps_val: "wind"
+            value: "fan_only"
+
+      # Setpoint in 0.1°C. Step 5 is 0.5°C.
+      - id: 3
+        type: integer
+        name: temperature
+        unit: "°C"
+        range:
+          min: 150
+          max: 350
+        mapping:
+          - scale: 10
+            step: 5
+
+      # Room temperature in 0.1°C.
+      - id: 24
+        type: integer
+        name: current_temperature
+        unit: "°C"
+        range:
+          min: 0
+          max: 700
+        mapping:
+          - scale: 10
+
+      # Eco as a climate preset.
+      - id: 4
+        type: boolean
+        name: preset_mode
+        mapping:
+          - dps_val: true
+            value: "eco"
+          - dps_val: false
+            value: "none"
+
+      # Fan speed inside the climate entity (DPS 28, string).
+      - id: 28
+        type: string
+        name: fan_mode
+        mapping:
+          - dps_val: "auto"
+            value: "auto"
+          - dps_val: "low"
+            value: "low"
+          - dps_val: "middle"
+            value: "medium"
+          - dps_val: "high"
+            value: "high"
+
+  # Current temperature as its own sensor.
+  - entity: sensor
+    name: Current temperature
+    class: temperature
+    icon: "mdi:thermometer"
+    dps:
+      - id: 24
+        type: integer
+        name: sensor
+        unit: "°C"
+        class: measurement
+        mapping:
+          - scale: 10
+
+  # ECO heat temperature (°C) - DPS 107
+  - entity: number
+    name: ECO heat temperature (°C)
+    icon: "mdi:fire"
+    category: config
+    dps:
+      - id: 107
+        type: integer
+        name: value
+        unit: "°C"
+        range:
+          min: 5
+          max: 35
+        mapping:
+          - step: 1
+
+  # ECO cool temperature (°C) - DPS 111
+  - entity: number
+    name: ECO cool temperature (°C)
+    icon: "mdi:snowflake"
+    category: config
+    dps:
+      - id: 111
+        type: integer
+        name: value
+        unit: "°C"
+        range:
+          min: 5
+          max: 35
+        mapping:
+          - step: 1
+
+  # Temperature offset (DPS 102)
+  - entity: number
+    name: Temperature offset
+    icon: "mdi:thermometer-lines"
+    category: config
+    dps:
+      - id: 102
+        type: integer
+        name: value
+        unit: "°C"
+        range:
+          min: -9
+          max: 9
+        mapping:
+          - step: 1
+
+  # Deadzone / hysteresis (DPS 104). Scale 10, step 5 is 0.5°C.
+  - entity: number
+    name: Temperature deadzone (hysteresis)
+    icon: "mdi:sine-wave"
+    category: config
+    dps:
+      - id: 104
+        type: integer
+        name: value
+        unit: "°C"
+        range:
+          min: 5
+          max: 50
+        mapping:
+          - scale: 10
+            step: 5
+
+  # Temperature unit (DPS 23). Same unique id as name "Temperature unit".
+  - entity: select
+    translation_key: temperature_unit
+    dps:
+      - id: 23
+        type: string
+        name: option
+        mapping:
+          - dps_val: "c"
+            value: "C"
+          - dps_val: "f"
+            value: "F"
+
+  - entity: number
+    name: Brightness
+    icon: "mdi:brightness-6"
+    dps:
+      - id: 101
+        type: integer
+        name: value
+        unit: "%"
+        range:
+          min: 1
+          max: 8
+
+  # Child lock (DPS 40). Kept as a switch so the existing entity id stays.
+  - entity: switch
+    name: Child lock
+    dps:
+      - id: 40
+        type: boolean
+        name: switch
